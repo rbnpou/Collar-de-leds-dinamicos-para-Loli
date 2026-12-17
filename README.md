@@ -1,4 +1,4 @@
-# 🐕 Collar de leds reactivos para Loli
+# 🐕 Collar de leds dinámicos para Loli
 
 Collar LED para perro basado en **ESP32**, con detección de actividad mediante acelerómetro **MPU6050** y efectos luminosos sobre una tira de **7 LEDs WS2812B**. Funciona sin Wi-Fi ni Bluetooth: toda la interacción se hace con un **pulsador físico**, y el collar entra en *deep sleep* cuando el perro está en reposo.
 
