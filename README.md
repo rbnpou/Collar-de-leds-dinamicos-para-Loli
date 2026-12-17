@@ -1,3 +1,7 @@
+Al mudarnos desde el gran Buenos Aires hacia CABA, los paseos de Loli, nuestra perra, tuvieron que cambiar drásticamente. Encontramos en las plazas públicas un espacio casi similar a los amplios lugares abiertos que solíamos frecuentar.
+Un día durante uno de los paseos vi un perro que tenía un collar de leds rojos y fijos.
+Me pareció una gran idea así que hice mi propia versión pero con leds RGB, control, animaciones y un acelerómetro para detectar la actividad de Loli.
+
 # 🐕 Collar de leds dinámicos para Loli
 
 Collar LED para perro basado en **ESP32**, con detección de actividad mediante acelerómetro **MPU6050** y efectos luminosos sobre una tira de **7 LEDs WS2812B**. Funciona sin Wi-Fi ni Bluetooth: toda la interacción se hace con un **pulsador físico**, y el collar entra en *deep sleep* cuando el perro está en reposo.
