@@ -143,7 +143,7 @@ Recomendado: 1000 µF entre 5V y GND de la tira (junto a los LEDs).
 ### Instalación
 
 1. Clona el repositorio.
-2. Abre `CollarInteligente.ino` en Arduino IDE (o importa el proyecto en PlatformIO).
+2. Abre `Collar-de-leds-dinamicos-para-Loli.ino` en Arduino IDE (o importa el proyecto en PlatformIO).
 3. Instala las tres librerías indicadas.
 4. Selecciona una placa **ESP32-C3** (p. ej. *ESP32C3 Dev Module*) y el puerto serie correspondiente. Si usas USB-JTAG nativo, habilita *USB CDC On Boot*.
 5. Ajusta los pines y umbrales si hace falta (ver sección siguiente).
@@ -153,7 +153,7 @@ No hay portal web ni comunicación serie necesaria en funcionamiento normal. El 
 
 ### Ajustes habituales
 
-En la parte superior de `CollarInteligente.ino`:
+En la parte superior de `Collar-de-leds-dinamicos-para-Loli.ino`:
 
 ```cpp
 #define PIN_INT_MPU   5   // GPIO RTC (0-5) para la interrupción de movimiento
@@ -189,7 +189,7 @@ Si cambias `PIN_INT_MPU` o `PIN_BOTON`, en **ESP32-C3** deben ser **GPIO 0, 1, 3
 
 ```
 .
-├── CollarInteligente.ino   # Firmware completo (setup + loop + efectos)
+├── Collar-de-leds-dinamicos-para-Loli.ino   # Firmware completo (setup + loop + efectos)
 └── README.md               # Este documento
 ```
 
