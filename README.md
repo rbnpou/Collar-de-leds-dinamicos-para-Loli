@@ -56,7 +56,7 @@ GitHub renderiza este diagrama automáticamente:
 
 ```mermaid
 graph LR
-  ESP32["ESP32"]
+  ESP32["ESP32-C3 MINI V1"]
   MPU["MPU6050"]
   LED["Tira WS2812B x7"]
   BTN["Pulsador NO"]
@@ -64,7 +64,7 @@ graph LR
 
   ESP32 -- "GPIO 8 → SDA" --> MPU
   ESP32 -- "GPIO 9 → SCL" --> MPU
-  MPU -- "INT → GPIO 13" --> ESP32
+  MPU -- "INT → GPIO 5" --> ESP32
   BTN -- "GPIO 4 (HIGH al pulsar)" --> ESP32
   ESP32 -- "GPIO 2 → DIN (330 Ω opcional)" --> LED
 
@@ -89,7 +89,7 @@ ESP32 GPIO 4 ───────────┘        (INPUT_PULLDOWN → HIG
 
 ESP32 GPIO 8  ─────────────────── MPU6050 SDA
 ESP32 GPIO 9  ─────────────────── MPU6050 SCL
-ESP32 GPIO 13 ─────────────────── MPU6050 INT   (activo-alto, wake)
+ESP32 GPIO 5  ─────────────────── MPU6050 INT   (activo-alto, wake)
 ESP32 GPIO 2  ──[330 Ω]────────── WS2812B DIN
 
 MPU6050 VCC  ── +3V3
@@ -102,13 +102,13 @@ Recomendado: 1000 µF entre 5V y GND de la tira (junto a los LEDs).
 
 ### Tabla de pines
 
-| Pin ESP32 | Destino | Notas |
-|-----------|---------|-------|
-| GPIO 2 | WS2812B `DIN` | LEDs de datos. Resistencia serie de 330 Ω recomendada. |
-| GPIO 8 | MPU6050 `SDA` | ⚠️ Ver [advertencia](#advertencias) según tu placa. |
-| GPIO 9 | MPU6050 `SCL` | ⚠️ Ver [advertencia](#advertencias) según tu placa. |
-| GPIO 13 | MPU6050 `INT` | Debe ser GPIO RTC. Configurado como `INPUT_PULLDOWN`. |
-| GPIO 4 | Pulsador | A `3V3`. `INPUT_PULLDOWN` + debounce de 60 ms. |
+| Pin ESP32-C3 | Destino | Notas |
+|--------------|---------|-------|
+| GPIO 2 | WS2812B `DIN` | LEDs de datos. Es pin de *strapping* y suele llevar LED/pull-up en la placa. Resistencia serie de 330 Ω recomendada. |
+| GPIO 8 | MPU6050 `SDA` | Válido en C3 (no es pin de flash, a diferencia del ESP32 clásico). |
+| GPIO 9 | MPU6050 `SCL` | Válido en C3. |
+| GPIO 5 | MPU6050 `INT` | GPIO RTC (0–5). `INPUT_PULLDOWN`, activo-alto, wake. |
+| GPIO 4 | Pulsador | A `3V3`. GPIO RTC. `INPUT_PULLDOWN` + debounce de 60 ms. |
 | 3V3 | MPU6050 `VCC` | El MPU6050 **no** se alimenta a 5 V directamente. |
 | 5V | Tira WS2812B | Usar regulador externo (la fuente de 3V3 del ESP32 no basta). |
 | GND | Común | ESP32 + MPU6050 + LEDs + fuente. |
@@ -119,7 +119,7 @@ Recomendado: 1000 µF entre 5V y GND de la tira (junto a los LEDs).
 
 | Cantidad | Componente |
 |----------|------------|
-| 1 | ESP32 (DevKit) |
+| 1 | ESP32-C3 MINI V1 |
 | 1 | MPU6050 (módulo GY-521 o chip) |
 | 7 | LEDs WS2812B (tira o individuales) |
 | 1 | Pulsador normal abierto |
@@ -134,9 +134,9 @@ Recomendado: 1000 µF entre 5V y GND de la tira (junto a los LEDs).
 
 ### Dependencias
 
-- **Arduino IDE** con el core `esp32` (Espressif) **o PlatformIO**.
+- **Arduino IDE** con el core `esp32` (Espressif) **o PlatformIO**, con soporte para **ESP32-C3** (RISC-V).
 - Librerías (gestor de librerías de Arduino / `lib_deps`):
-  - `FastLED`
+  - `FastLED` **≥ 3.6** (necesario para el backend RMT en C3)
   - `Adafruit MPU6050`
   - `Adafruit Unified Sensor`
 
@@ -145,7 +145,7 @@ Recomendado: 1000 µF entre 5V y GND de la tira (junto a los LEDs).
 1. Clona el repositorio.
 2. Abre `CollarInteligente.ino` en Arduino IDE (o importa el proyecto en PlatformIO).
 3. Instala las tres librerías indicadas.
-4. Selecciona la placa **ESP32 Dev Module** y el puerto serie correspondiente.
+4. Selecciona una placa **ESP32-C3** (p. ej. *ESP32C3 Dev Module*) y el puerto serie correspondiente. Si usas USB-JTAG nativo, habilita *USB CDC On Boot*.
 5. Ajusta los pines y umbrales si hace falta (ver sección siguiente).
 6. Compila y sube el firmware.
 
@@ -156,7 +156,7 @@ No hay portal web ni comunicación serie necesaria en funcionamiento normal. El 
 En la parte superior de `CollarInteligente.ino`:
 
 ```cpp
-#define PIN_INT_MPU  13   // GPIO RTC para la interrupción de movimiento
+#define PIN_INT_MPU   5   // GPIO RTC (0-5) para la interrupción de movimiento
 #define PIN_BOTON     4   // Pulsador entre GPIO y 3V3
 #define I2C_SDA       8
 #define I2C_SCL       9
@@ -167,24 +167,21 @@ float umbralSacudida  = 5.0;
 float factorSuavizado = 0.15;
 ```
 
-Si cambias `PIN_INT_MPU` o `PIN_BOTON`, deben seguir siendo **GPIO con capacidades RTC** (`4, 12, 13, 14, 15, 25, 26, 27, 32, 33`) porque se usan con `esp_sleep_enable_ext1_wakeup()`.
+Si cambias `PIN_INT_MPU` o `PIN_BOTON`, en **ESP32-C3** deben ser **GPIO 0, 1, 3, 4 o 5** (los únicos con dominio RTC). Evita el 0 y el 1 (strapping/serie); el 2 ya está ocupado por los LEDs y el 4 por el botón, por eso el `INT` usa el **5**. El despertar usa `esp_deep_sleep_enable_gpio_wakeup()`, **no** `ext0`/`ext1`.
 
 ---
 
 ## ⚠️ Advertencias
 
-1. **GPIO 8 y 9 en placas ESP32 clásicas (WROOM-32):** esos pines están reservados para la memoria flash en muchos módulos y pueden no estar expuestos en la placa. Si tu DevKit no los tiene, cambia a pines libres, por ejemplo:
-   ```cpp
-   #define I2C_SDA  21
-   #define I2C_SCL  22
-   ```
-   (GPIO 21/22 no son RTC, pero el I²C no lo necesita; `INT` y el botón sí.)
-2. **Nivel lógico de la tira:** las WS2812B se alimentan a 5 V y esperan datos a ~5 V. El ESP32 saca 3,3 V; suele funcionar, pero para mayor fiabilidad usa un **level shifter 74AHCT125** o alimenta la tira a 3,3 V con menos brillo.
-3. **GND común:** imprescindible unir las masas de ESP32, MPU6050, tira y fuente.
-4. **Corriente:** el límite de firmware es 150 mA a 5 V. Con 7 LEDs al máximo brillo (`BRIGHTNESS 30`) estás lejos del límite, pero dimensiona el regulador.
-5. **Dirección I²C:** el código usa `0x68`. Si el pin `AD0` del MPU6050 está alto, la dirección pasa a `0x69` y el sensor no responderá (verás el parpadeo rojo).
-6. **Pulsador activo-alto:** el botón va a `3V3` porque el despertar usa `ESP_EXT1_WAKEUP_ANY_HIGH`. cablearlo a GND requiere invertir la lógica y cambiar la configuración de wake.
-7. **Sin persistencia de modo:** tras un deep sleep se vuelve al modo Automático. Si quieres recordar el modo, guarda `modoActual` con `Preferences`.
+1. **Deep sleep en ESP32-C3:** `ext0`/`ext1` **no están disponibles**. El firmware usa `esp_deep_sleep_enable_gpio_wakeup()` con `ESP_GPIO_WAKEUP_GPIO_HIGH`, y solo funcionan como fuente de wake los **GPIO 0–5**. Con Arduino core 3.x / IDF ≥ 5.2 también existe `esp_sleep_enable_gpio_wakeup_on_hp_periph_powerdown()` (equivale a la llamada usada).
+2. **Pines reservados en C3:** los GPIO **12–17** son de la flash (no usar); **18 y 19** son USB-JTAG; **6–11 y 20–21** solo despiertan de *light sleep*. El I²C en 8/9 es correcto para C3, pero **no lo sería en un ESP32 WROOM-32 clásico**.
+3. **GPIO 2:** es pin de *strapping* y en muchas placas C3 lleva un LED y una resistencia de pull-up. Funciona para datos de los WS2812B, pero tenlo en cuenta si el arranque falla.
+4. **Nivel lógico de la tira:** las WS2812B se alimentan a 5 V y esperan datos a ~5 V. El C3 saca 3,3 V; suele funcionar, pero para mayor fiabilidad usa un **level shifter 74AHCT125** o alimenta la tira a 3,3 V con menos brillo.
+5. **GND común:** imprescindible unir las masas de ESP32-C3, MPU6050, tira y fuente.
+6. **Corriente:** el límite de firmware es 150 mA a 5 V. Con 7 LEDs al máximo brillo (`BRIGHTNESS 30`) estás lejos del límite, pero dimensiona el regulador.
+7. **Dirección I²C:** el código usa `0x68`. Si el pin `AD0` del MPU6050 está alto, la dirección pasa a `0x69` y el sensor no responderá (verás el parpadeo rojo).
+8. **Pulsador activo-alto:** el botón va a `3V3` porque el wake dispara por nivel HIGH. Cablearlo a GND requiere invertir la lógica y cambiar `ESP_GPIO_WAKEUP_GPIO_HIGH` por `ESP_GPIO_WAKEUP_GPIO_LOW`.
+9. **Sin persistencia de modo:** tras un deep sleep se vuelve al modo Automático. Si quieres recordar el modo, guarda `modoActual` con `Preferences`.
 
 ---
 
@@ -214,3 +211,9 @@ El firmware está organizado en bloques:
 - [ ] Usar el *cycle mode* del MPU6050 para reducir consumo durante el sueño.
 - [ ] Añadir un botón físico de "reinicio de calibración".
 - [ ] Crear una carcasa impresa en 3D.
+
+---
+
+## 📄 Licencia
+
+Este proyecto se distribuye bajo la licencia MIT. Siéntete libre de adaptarlo y mejorarlo. Solo recuerda mencionarme como autor ☺
