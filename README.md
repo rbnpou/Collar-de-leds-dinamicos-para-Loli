@@ -1,6 +1,5 @@
 Al mudarnos desde el gran Buenos Aires hacia CABA, los paseos de Loli, nuestra perra, tuvieron que cambiar drásticamente. Encontramos en las plazas públicas un espacio casi similar a los amplios lugares abiertos que solíamos frecuentar.
-Un día durante uno de los paseos vi un perro que tenía un collar de leds rojos y fijos.
-Me pareció una gran idea así que hice mi propia versión pero con leds RGB, control, animaciones y un acelerómetro para detectar la actividad de Loli.
+Una vez, durante un paseos al anochecer, vi un perro que tenía un collar de leds rojos y fijos. Busqué opciones de collares para comprar uno, y todos los modelos eran iguales: un color, sin animaciones, y de baja calidad. Así que hice mi propia versión pero con leds RGB, distintos modos seleccionables de animación y un acelerómetro para detectar la actividad de Loli y cambiar dinámicamente el comportamiento de las luces.
 
 # 🐕 Collar de leds dinámicos para Loli
 
